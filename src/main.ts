@@ -6,6 +6,7 @@ const screens = new ScreenController();
 const container = document.getElementById('ar-container') as HTMLElement;
 const btnStartAR = document.getElementById('btn-start-ar') as HTMLButtonElement;
 const btnStartPreview = document.getElementById('btn-start-preview') as HTMLButtonElement;
+const btnExitAR = document.getElementById('btn-exit-ar') as HTMLButtonElement | null;
 const debugHud = document.getElementById('debug-hud') as HTMLElement;
 const hudFps = document.getElementById('hud-fps') as HTMLElement;
 const hudTarget = document.getElementById('hud-target') as HTMLElement;
@@ -17,7 +18,10 @@ const isDev = import.meta.env.DEV;
 // URL parameters
 const params = new URLSearchParams(window.location.search);
 const isDebug = isDev && params.get('debug') === '1';
-const previewTargetId = isDev ? params.get('preview') : null;
+const previewTargetId = params.get('preview');
+
+let isLaunching = false;
+let activeSession: { stop: () => void | Promise<void> } | null = null;
 
 if (!isDev && btnStartPreview) {
   // Gate preview button in production
@@ -38,9 +42,21 @@ function handleTargetChange(targetId: string, anchorIndex: number) {
 }
 
 /**
+ * Stops any active AR or preview session cleanly.
+ */
+async function stopActiveSession() {
+  if (!activeSession) return;
+  const session = activeSession;
+  activeSession = null;
+  await session.stop();
+}
+
+/**
  * Lazy loads and executes Camera AR runtime
  */
 async function launchCameraAR() {
+  if (isLaunching) return;
+
   const env = checkEnvironment();
 
   if (env.isInAppBrowser) {
@@ -58,11 +74,14 @@ async function launchCameraAR() {
     return;
   }
 
-  screens.showScanning();
+  isLaunching = true;
+  btnStartAR.disabled = true;
 
   try {
+    await stopActiveSession();
+    screens.showScanning();
     const { startCameraAR } = await import('./ar/runtime.js');
-    await startCameraAR(container, screens, handleFpsUpdate, handleTargetChange);
+    activeSession = await startCameraAR(container, screens, handleFpsUpdate, handleTargetChange);
   } catch (err: any) {
     console.error('AR Launch Error:', err);
     const errorStr = (err && (err.name || err.message)) || String(err);
@@ -82,6 +101,9 @@ async function launchCameraAR() {
         showPreviewFallback: true
       });
     }
+  } finally {
+    isLaunching = false;
+    btnStartAR.disabled = false;
   }
 }
 
@@ -89,9 +111,16 @@ async function launchCameraAR() {
  * Lazy loads and executes 3D Preview runtime
  */
 async function launchPreview(targetId?: string) {
+  if (isLaunching) return;
+
+  isLaunching = true;
+  btnStartAR.disabled = true;
+
   try {
+    await stopActiveSession();
+    screens.showPreview();
     const { startPreview } = await import('./preview/runtime.js');
-    await startPreview(container, screens, targetId, handleFpsUpdate);
+    activeSession = await startPreview(container, screens, targetId, handleFpsUpdate);
   } catch (err: any) {
     console.error('Preview Launch Error:', err);
     screens.showError({
@@ -101,12 +130,19 @@ async function launchPreview(targetId?: string) {
       actionLabel: 'Reload',
       onAction: () => window.location.reload()
     });
+  } finally {
+    isLaunching = false;
+    btnStartAR.disabled = false;
   }
 }
 
 // Event Listeners
 btnStartAR.addEventListener('click', () => launchCameraAR());
 btnStartPreview.addEventListener('click', () => launchPreview('sample-target'));
+btnExitAR?.addEventListener('click', async () => {
+  await stopActiveSession();
+  screens.showLanding();
+});
 
 // Handle auto-preview URL
 if (previewTargetId) {

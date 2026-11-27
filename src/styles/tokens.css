@@ -60,6 +60,7 @@
 html, body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   background-color: var(--color-bg);
   color: var(--color-text-primary);
@@ -74,6 +75,7 @@ html, body {
   position: relative;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -84,6 +86,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  touch-action: none;
   z-index: 1;
 }
 
@@ -125,6 +128,11 @@ html, body {
   transition: background-color var(--transition-fast), transform var(--transition-fast), border-color var(--transition-fast);
 }
 
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .btn:active {
   transform: scale(0.98);
 }
@@ -141,11 +149,9 @@ html, body {
 }
 
 .btn-secondary {
-  background-color: var(--color-surface);
+  background-color: var(--color-surface-solid);
   color: var(--color-text-primary);
   border-color: var(--color-border);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .btn-secondary:hover, .btn-secondary:focus-visible {
@@ -174,11 +180,10 @@ html, body {
   gap: var(--space-2);
 }
 
-.brand-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-full);
-  background-color: var(--color-accent);
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .mode-badge {
@@ -191,6 +196,34 @@ html, body {
   font-family: var(--font-mono);
 }
 
+.btn-header-exit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-solid);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.btn-header-exit:hover {
+  background-color: var(--color-surface-elevated);
+  border-color: var(--color-border-active);
+}
+
+.btn-header-exit:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 /* Landing Screen */
 .screen-landing {
   position: absolute;
@@ -201,7 +234,7 @@ html, body {
   padding: var(--space-6);
   padding-top: calc(var(--safe-top) + var(--space-6));
   padding-bottom: calc(var(--safe-bottom) + var(--space-8));
-  background: radial-gradient(circle at 50% 30%, #161f30 0%, #0d1117 75%);
+  background: var(--color-bg);
   z-index: 20;
 }
 
@@ -239,12 +272,13 @@ html, body {
 }
 
 .landing-card {
-  background: var(--color-surface);
+  background: rgba(22, 27, 34, 0.94);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  max-width: 440px;
+  width: 100%;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -302,33 +336,14 @@ html, body {
 .corner-bl { bottom: -2px; left: -2px; border-width: 0 0 3px 3px; border-bottom-left-radius: var(--radius-sm); }
 .corner-br { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; border-bottom-right-radius: var(--radius-sm); }
 
-.scan-laser {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(to right, transparent, var(--color-accent), transparent);
-  box-shadow: 0 0 8px var(--color-accent);
-  animation: scanLaser 2.4s ease-in-out infinite;
-}
-
-@keyframes scanLaser {
-  0% { top: 4%; opacity: 0; }
-  15% { opacity: 1; }
-  85% { opacity: 1; }
-  100% { top: 96%; opacity: 0; }
-}
-
 .scan-prompt {
   margin-top: var(--space-6);
   font-size: var(--font-size-sm);
   color: var(--color-text-primary);
-  background: var(--color-surface);
+  background: rgba(22, 27, 34, 0.94);
   border: 1px solid var(--color-border);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-full);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 /* Target Asset Loading Spinner */
@@ -450,8 +465,6 @@ html, body {
   padding-bottom: calc(var(--safe-bottom) + var(--space-6));
   padding-top: calc(var(--safe-top) + var(--space-6));
   background: rgba(13, 17, 23, 0.95);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   z-index: 50;
 }
 
@@ -541,9 +554,6 @@ html, body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-  .scan-laser {
-    display: none !important;
   }
 }
 

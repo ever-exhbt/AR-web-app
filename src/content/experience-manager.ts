@@ -17,9 +17,15 @@ export interface LoadedExperience {
   whenLoaded: Promise<void>;
 }
 
+interface LoadingProgressState {
+  progressListeners: Set<(percent: number, message: string) => void>;
+  lastProgress?: { percent: number; message: string };
+}
+
 export class ExperienceManager {
   private experiences: Record<string, TargetExperience>;
   private lruCache: Map<string, LoadedExperience> = new Map();
+  private loadingProgressMap: WeakMap<LoadedExperience, LoadingProgressState> = new WeakMap();
   private maxCacheSize: number;
   private onTimeMeasured?: (targetId: string, timeMs: number) => void;
 
@@ -57,6 +63,16 @@ export class ExperienceManager {
       this.lruCache.delete(targetId);
       this.lruCache.set(targetId, existing);
 
+      if (onProgress && !existing.isLoaded) {
+        const progressState = this.loadingProgressMap.get(existing);
+        if (progressState) {
+          progressState.progressListeners.add(onProgress);
+          if (progressState.lastProgress) {
+            onProgress(progressState.lastProgress.percent, progressState.lastProgress.message);
+          }
+        }
+      }
+
       if (!anchorGroup.children.includes(existing.group)) {
         anchorGroup.add(existing.group);
       }
@@ -92,6 +108,16 @@ export class ExperienceManager {
       return emptyExp;
     }
 
+    const progressListeners = new Set<(percent: number, message: string) => void>();
+    if (onProgress) {
+      progressListeners.add(onProgress);
+    }
+    const progressState: LoadingProgressState = { progressListeners };
+
+    const frameAnimations = new Set<(delta: number) => void>();
+    let isPaused = false;
+    let isDisposed = false;
+
     // Sort items by progressive reveal hierarchy:
     // 1. text (0ms) -> 2. image & video (small assets) -> 3. model
     const textItems = expConfig.items.filter((i) => i.type === 'text');
@@ -113,8 +139,13 @@ export class ExperienceManager {
 
     // Chunk progress tracker across all downloadable assets for this target
     const assetProgressMap = new Map<string, { loaded: number; total: number }>();
+    const emitProgress = (percent: number, message: string) => {
+      if (isDisposed) return;
+      progressState.lastProgress = { percent, message };
+      progressState.progressListeners.forEach((listener) => listener(percent, message));
+    };
+
     const notifyChunkProgress = () => {
-      if (!onProgress) return;
       let totalLoaded = 0;
       let totalExpected = 0;
       let hasIndeterminate = false;
@@ -130,12 +161,12 @@ export class ExperienceManager {
 
       if (totalExpected > 0 && !hasIndeterminate) {
         const percent = Math.min(100, Math.round((totalLoaded / totalExpected) * 100));
-        onProgress(percent, `Loading AR content... ${percent}%`);
+        emitProgress(percent, `Loading AR content... ${percent}%`);
       } else if (totalLoaded > 0) {
         const mb = (totalLoaded / (1024 * 1024)).toFixed(1);
-        onProgress(-1, `Loading AR content... (${mb} MB)`);
+        emitProgress(-1, `Loading AR content... (${mb} MB)`);
       } else {
-        onProgress(-1, 'Loading AR content...');
+        emitProgress(-1, 'Loading AR content...');
       }
     };
 
@@ -147,6 +178,10 @@ export class ExperienceManager {
           assetProgressMap.set(key, { loaded: p.loaded, total: p.total });
           notifyChunkProgress();
         });
+        if (isDisposed) {
+          renderable.dispose();
+          return;
+        }
         experienceGroup.add(renderable.object3d);
         loadedItems.push(renderable);
       }),
@@ -156,9 +191,15 @@ export class ExperienceManager {
           assetProgressMap.set(key, { loaded: p.loaded, total: p.total });
           notifyChunkProgress();
         });
+        if (isDisposed) {
+          renderable.dispose();
+          return;
+        }
         experienceGroup.add(renderable.object3d);
         loadedItems.push(renderable);
-        renderable.play?.();
+        if (!isPaused) {
+          renderable.play?.();
+        }
       })
     ];
 
@@ -172,46 +213,51 @@ export class ExperienceManager {
       if (item.position) placeholder.position.set(item.position[0], item.position[1], item.position[2]);
       experienceGroup.add(placeholder);
 
-      let active = true;
-      const spinRing = () => {
-        if (!active) return;
-        placeholder.rotation.z += 0.05;
-        requestAnimationFrame(spinRing);
+      const spinAnimation = (delta: number) => {
+        placeholder.rotation.z += delta * 3.0;
       };
-      spinRing();
+      frameAnimations.add(spinAnimation);
+
+      const cleanupPlaceholder = () => {
+        frameAnimations.delete(spinAnimation);
+        experienceGroup.remove(placeholder);
+        placeholderGeo.dispose();
+        placeholderMat.dispose();
+      };
 
       try {
         const renderable = await createModelItem(item, (p) => {
           assetProgressMap.set(key, { loaded: p.loaded, total: p.total });
           notifyChunkProgress();
         });
-        active = false;
-        experienceGroup.remove(placeholder);
-        placeholderGeo.dispose();
-        placeholderMat.dispose();
+        cleanupPlaceholder();
 
-        // Fade-in model
-        renderable.object3d.scale.multiplyScalar(0.01);
+        if (isDisposed) {
+          renderable.dispose();
+          return;
+        }
+
+        // Fade-in model via frame-rate-independent entrance scale
+        let scaleProgress = 0.01;
+        renderable.object3d.scale.setScalar(scaleProgress);
         experienceGroup.add(renderable.object3d);
         loadedItems.push(renderable);
 
-        // Simple smooth entrance scale
-        let scaleProgress = 0.01;
-        const animateIn = () => {
-          if (scaleProgress < 1) {
-            scaleProgress += 0.1;
-            renderable.object3d.scale.setScalar(Math.min(scaleProgress, 1));
-            requestAnimationFrame(animateIn);
+        const entranceAnimation = (delta: number) => {
+          scaleProgress = Math.min(1, scaleProgress + delta * 6.0);
+          renderable.object3d.scale.setScalar(scaleProgress);
+          if (scaleProgress >= 1) {
+            frameAnimations.delete(entranceAnimation);
           }
         };
-        animateIn();
-        renderable.play?.();
+        frameAnimations.add(entranceAnimation);
+
+        if (!isPaused) {
+          renderable.play?.();
+        }
       } catch (err) {
-        active = false;
+        cleanupPlaceholder();
         console.error(`Error loading model for target ${targetId}:`, err);
-        experienceGroup.remove(placeholder);
-        placeholderGeo.dispose();
-        placeholderMat.dispose();
       }
     });
 
@@ -227,33 +273,47 @@ export class ExperienceManager {
       isLoaded: false,
       whenLoaded,
       play: () => {
+        if (isDisposed) return;
+        isPaused = false;
         loadedItems.forEach((i) => i.play?.());
       },
       pause: () => {
+        isPaused = true;
         loadedItems.forEach((i) => i.pause?.());
       },
       update: (delta: number) => {
+        if (isPaused || isDisposed) return;
+        frameAnimations.forEach((animate) => animate(delta));
         loadedItems.forEach((i) => i.update?.(delta));
       },
       dispose: () => {
+        isDisposed = true;
+        isPaused = true;
+        frameAnimations.clear();
+        progressState.progressListeners.clear();
         anchorGroup.remove(experienceGroup);
         loadedItems.forEach((i) => i.dispose());
         loadedItems.length = 0;
       }
     };
 
+    this.loadingProgressMap.set(loadedExp, progressState);
+
     if (parallelMediaPromises.length === 0 && modelPromises.length === 0) {
       loadedExp.isLoaded = true;
+      progressState.progressListeners.clear();
       markLoaded();
     } else {
       Promise.all([...parallelMediaPromises, ...modelPromises])
         .then(() => {
           loadedExp.isLoaded = true;
+          progressState.progressListeners.clear();
           markLoaded();
         })
         .catch((err) => {
           console.error(`Error loading assets for ${targetId}:`, err);
           loadedExp.isLoaded = true;
+          progressState.progressListeners.clear();
           markLoaded();
         });
     }

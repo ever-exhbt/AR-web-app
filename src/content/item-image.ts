@@ -12,7 +12,7 @@ export async function createImageItem(
   let targetUrl = imageUrl;
 
   try {
-    chunkAsset = await loadAssetChunks(imageUrl, onProgress);
+    chunkAsset = await loadAssetChunks(imageUrl, onProgress, { responseType: 'blob' });
     targetUrl = chunkAsset.blobUrl;
   } catch (err) {
     console.warn(`[item-image] Chunk streaming fallback for '${imageUrl}':`, err);

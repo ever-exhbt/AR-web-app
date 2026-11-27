@@ -39,6 +39,7 @@ export async function startCameraAR(
 
   const { renderer, scene, camera } = mindarThree;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
   // Lighting
   const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
@@ -58,9 +59,10 @@ export async function startCameraAR(
 
   let currentTrackedTarget: string | null = null;
   let isTabHidden = false;
+  let isStopped = false;
 
   // Tab visibility listener
-  document.addEventListener('visibilitychange', () => {
+  const onVisibilityChange = () => {
     if (document.hidden) {
       isTabHidden = true;
       activeLoadedExperiences.forEach((exp) => exp.pause());
@@ -71,7 +73,8 @@ export async function startCameraAR(
         exp?.play();
       }
     }
-  });
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   interface StabilizedAnchor {
     anchor: any;
@@ -127,16 +130,17 @@ export async function startCameraAR(
         target.id,
         presentationGroup,
         (_percent, message) => {
-          if (currentTrackedTarget === target.id && !experienceManager.hasTargetLoaded(target.id)) {
+          if (!isStopped && currentTrackedTarget === target.id && !experienceManager.hasTargetLoaded(target.id)) {
             screens.showAssetLoading(message);
           }
         }
       );
+      if (isStopped) return;
       activeLoadedExperiences.set(target.id, loadedExp);
 
       // When all chunks in all target assets finish loading, transition UI to fully locked state
       loadedExp.whenLoaded.then(() => {
-        if (currentTrackedTarget === target.id) {
+        if (!isStopped && currentTrackedTarget === target.id) {
           screens.showFound(heading, body, true);
         }
       });
@@ -187,7 +191,9 @@ export async function startCameraAR(
       }
     }
 
-    activeLoadedExperiences.forEach((exp) => exp.update(delta));
+    if (currentTrackedTarget) {
+      activeLoadedExperiences.get(currentTrackedTarget)?.update(delta);
+    }
     renderer.render(scene, camera);
 
     frameCount++;
@@ -199,7 +205,41 @@ export async function startCameraAR(
     }
   });
 
+  const stop = async () => {
+    if (isStopped) return;
+    isStopped = true;
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    renderer.setAnimationLoop(null);
+
+    try {
+      await mindarThree.stop();
+    } catch (err) {
+      console.warn('[AR] Error stopping MindAR:', err);
+    }
+
+    const videos = container.querySelectorAll('video');
+    videos.forEach((video) => {
+      const stream = video.srcObject as MediaStream | null;
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+        video.srcObject = null;
+      }
+    });
+
+    experienceManager.disposeAll();
+    activeLoadedExperiences.clear();
+    renderer.dispose();
+    container.innerHTML = '';
+  };
+
   // Start AR Session
-  await mindarThree.start();
+  try {
+    await mindarThree.start();
+  } catch (err) {
+    await stop();
+    throw err;
+  }
   screens.setStatus('SCANNING...', 'scanning');
+
+  return { stop };
 }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ever-webar-v2';
+const CACHE_NAME = 'ever-webar-v3';
 
 self.addEventListener('install', (event) => {
   const scope = self.registration ? self.registration.scope : './';
@@ -54,19 +54,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Heavy 3D and media content (/content/assets/) -> Cache First with Network Fallback
+  // 2. Heavy 3D and media content (/content/assets/) -> Stale-While-Revalidate
   if (url.pathname.includes('/content/assets/')) {
     event.respondWith(
-      caches.match(event.request).then((cachedResponse) => {
-        if (cachedResponse) {
-          return cachedResponse;
-        }
-        return fetch(event.request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+      caches.open(CACHE_NAME).then((cache) => {
+        return cache.match(event.request).then((cachedResponse) => {
+          const fetchPromise = fetch(event.request).then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              cache.put(event.request, networkResponse.clone());
+            }
+            return networkResponse;
+          });
+
+          if (cachedResponse) {
+            event.waitUntil(fetchPromise.catch(() => {}));
+            return cachedResponse;
           }
-          return networkResponse;
+
+          return fetchPromise;
         });
       })
     );

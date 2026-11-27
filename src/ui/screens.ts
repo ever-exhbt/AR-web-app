@@ -35,6 +35,7 @@ export class ScreenController {
   // Target asset loading spinner
   private elAssetSpinner = document.getElementById('target-asset-spinner') as HTMLElement | null;
   private elSpinnerText = document.getElementById('spinner-text') as HTMLElement | null;
+  private elExitBtn = document.getElementById('btn-exit-ar') as HTMLButtonElement | null;
 
   private currentState: ScreenState = 'landing';
 
@@ -42,9 +43,21 @@ export class ScreenController {
     // Setup error preview button click
     if (this.elErrorPreviewBtn) {
       this.elErrorPreviewBtn.addEventListener('click', () => {
-        window.location.search = '?preview=sample-target&debug=1';
+        window.location.search = this.getPreviewSearch();
       });
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.currentState === 'error') {
+        this.showLanding();
+      }
+    });
+  }
+
+  private getPreviewSearch(): string {
+    return import.meta.env.DEV
+      ? '?preview=sample-target&debug=1'
+      : '?preview=sample-target';
   }
 
   /**
@@ -60,6 +73,9 @@ export class ScreenController {
    * Sets top status badge state and text
    */
   public setStatus(text: string, state: 'standby' | 'scanning' | 'locked' | 'error' | 'preview' = 'standby') {
+    if (state === 'preview') {
+      this.elExitBtn?.classList.remove('hidden');
+    }
     if (!this.elStatus) return;
     this.elStatus.textContent = text;
     this.elStatus.className = `mode-badge mode-${state}`;
@@ -73,7 +89,7 @@ export class ScreenController {
     this.hideAll();
     this.elLanding.classList.remove('hidden');
     this.setStatus('STANDBY', 'standby');
-    this.announce('Ready. Tap Start AR Experience to begin.');
+    this.announce('Ready. Tap Open Camera to begin.');
   }
 
   /**
@@ -83,8 +99,19 @@ export class ScreenController {
     this.currentState = 'scanning';
     this.hideAll();
     this.elScanning.classList.remove('hidden');
+    this.elExitBtn?.classList.remove('hidden');
     this.setStatus('SCANNING...', 'scanning');
     this.announce('Scanning for registered tracking target.');
+  }
+
+  /**
+   * Displays the 3D Preview state with header Exit control
+   */
+  public showPreview() {
+    this.currentState = 'preview';
+    this.hideAll();
+    this.elExitBtn?.classList.remove('hidden');
+    this.setStatus('PREVIEW', 'preview');
   }
 
   /**
@@ -97,6 +124,7 @@ export class ScreenController {
     this.elScanning.classList.add('hidden');
     this.elLanding.classList.add('hidden');
     this.elErrorScreen.classList.add('hidden');
+    this.elExitBtn?.classList.remove('hidden');
 
     const headingEl = document.getElementById('card-heading');
     const bodyEl = document.getElementById('card-body');
@@ -238,7 +266,7 @@ export class ScreenController {
       message: 'No supported camera hardware or video input stream was found on this device.',
       actionLabel: 'Open 3D Preview',
       onAction: () => {
-        window.location.search = '?preview=sample-target&debug=1';
+        window.location.search = this.getPreviewSearch();
       },
       showPreviewFallback: false
     });
@@ -261,5 +289,6 @@ export class ScreenController {
     this.elScanning.classList.add('hidden');
     this.elFoundCard.classList.add('hidden');
     this.elErrorScreen.classList.add('hidden');
+    this.elExitBtn?.classList.add('hidden');
   }
 }

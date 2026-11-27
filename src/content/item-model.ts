@@ -25,7 +25,7 @@ export async function createModelItem(
   let arrayBuffer: ArrayBuffer | null = null;
 
   try {
-    chunkAsset = await loadAssetChunks(modelUrl, onProgress);
+    chunkAsset = await loadAssetChunks(modelUrl, onProgress, { responseType: 'arrayBuffer' });
     arrayBuffer = await chunkAsset.arrayBuffer();
   } catch (err) {
     console.warn(`[item-model] Chunk streaming fallback for '${modelUrl}':`, err);

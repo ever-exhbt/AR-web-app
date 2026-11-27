@@ -67,6 +67,9 @@ export async function startPreview(
   const heading = expConfig?.infoCard?.heading || `Ever WebAR: ${activeId}`;
   const body = expConfig?.infoCard?.body || `Preview mode active. Dimensions: ${target?.width}x${target?.height}.`;
 
+  let isStopped = false;
+  let rafId: number | null = null;
+
   // Show loading spinner while preview assets buffer
   screens.showFound(heading, body, false);
 
@@ -74,11 +77,15 @@ export async function startPreview(
     activeId,
     contentAnchorGroup,
     (_percent, message) => {
-      screens.showAssetLoading(message);
+      if (!isStopped) {
+        screens.showAssetLoading(message);
+      }
     }
   );
   loadedExp.whenLoaded.then(() => {
-    screens.showFound(heading, body, true);
+    if (!isStopped) {
+      screens.showFound(heading, body, true);
+    }
   });
 
   // Orbital touch/mouse interaction
@@ -86,36 +93,42 @@ export async function startPreview(
   let previousMousePosition = { x: 0, y: 0 };
   const targetRotation = { x: 0, y: 0 };
 
-  window.addEventListener('pointerdown', (e) => {
+  const onPointerDown = (e: PointerEvent) => {
     isDragging = true;
     previousMousePosition = { x: e.clientX, y: e.clientY };
-  });
+  };
 
-  window.addEventListener('pointermove', (e) => {
+  const onPointerMove = (e: PointerEvent) => {
     if (!isDragging) return;
     const deltaX = e.clientX - previousMousePosition.x;
     const deltaY = e.clientY - previousMousePosition.y;
     targetRotation.y += deltaX * 0.008;
     targetRotation.x += deltaY * 0.008;
     previousMousePosition = { x: e.clientX, y: e.clientY };
-  });
+  };
 
-  window.addEventListener('pointerup', () => {
+  const onPointerUp = () => {
     isDragging = false;
-  });
+  };
 
-  window.addEventListener('resize', () => {
+  const onResize = () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-  });
+  };
+
+  window.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('resize', onResize);
 
   let frameCount = 0;
   let lastFpsTime = performance.now();
   let lastTime = performance.now();
 
   function renderLoop() {
-    requestAnimationFrame(renderLoop);
+    if (isStopped) return;
+    rafId = requestAnimationFrame(renderLoop);
     const now = performance.now();
     const delta = (now - lastTime) / 1000;
     lastTime = now;
@@ -140,4 +153,25 @@ export async function startPreview(
   }
 
   renderLoop();
+
+  return {
+    stop: () => {
+      if (isStopped) return;
+      isStopped = true;
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('resize', onResize);
+      experienceManager.disposeAll();
+      texture.dispose();
+      planeMesh.geometry.dispose();
+      (planeMesh.material as THREE.Material).dispose();
+      renderer.dispose();
+      container.innerHTML = '';
+    }
+  };
 }

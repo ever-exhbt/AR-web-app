@@ -15,7 +15,7 @@ export async function createVideoItem(
   let videoSrc = rawVideoUrl;
 
   try {
-    chunkAsset = await loadAssetChunks(rawVideoUrl, onProgress);
+    chunkAsset = await loadAssetChunks(rawVideoUrl, onProgress, { responseType: 'blob' });
     videoSrc = chunkAsset.blobUrl;
   } catch (err) {
     console.warn(`[item-video] Chunk streaming fallback for '${rawVideoUrl}':`, err);
@@ -52,20 +52,27 @@ export async function createVideoItem(
   let posterMesh: THREE.Mesh | null = null;
   if (item.poster) {
     const texLoader = new THREE.TextureLoader();
-    posterTexture = await new Promise<THREE.Texture>((resolve) => {
-      texLoader.load(resolveAssetUrl(item.poster!), (tex) => {
-        tex.colorSpace = THREE.SRGBColorSpace;
-        resolve(tex);
-      });
+    posterTexture = await new Promise<THREE.Texture | null>((resolve) => {
+      texLoader.load(
+        resolveAssetUrl(item.poster!),
+        (tex) => {
+          tex.colorSpace = THREE.SRGBColorSpace;
+          resolve(tex);
+        },
+        undefined,
+        () => resolve(null)
+      );
     });
-    const posterMat = new THREE.MeshBasicMaterial({ map: posterTexture, transparent: true });
-    posterMesh = new THREE.Mesh(planeGeo, posterMat);
-    posterMesh.position.z = 0.001; // Slightly in front until video starts playing
-    group.add(posterMesh);
+    if (posterTexture) {
+      const posterMat = new THREE.MeshBasicMaterial({ map: posterTexture, transparent: true });
+      posterMesh = new THREE.Mesh(planeGeo, posterMat);
+      posterMesh.position.z = 0.001; // Slightly in front until video starts playing
+      group.add(posterMesh);
+    }
   }
 
   // Once video metadata arrives, adjust geometry aspect ratio
-  video.addEventListener('loadedmetadata', () => {
+  const onLoadedMetadata = () => {
     if (video.videoWidth && video.videoHeight) {
       aspect = video.videoHeight / video.videoWidth;
       planeMesh.geometry.dispose();
@@ -74,7 +81,8 @@ export async function createVideoItem(
         posterMesh.geometry = planeMesh.geometry;
       }
     }
-  });
+  };
+  video.addEventListener('loadedmetadata', onLoadedMetadata);
 
   // Wait for initial video frame data so the video texture is ready
   if (video.readyState < 2) {
@@ -96,11 +104,12 @@ export async function createVideoItem(
   }
 
   // When playback starts, hide poster
-  video.addEventListener('playing', () => {
+  const onPlaying = () => {
     if (posterMesh) {
       posterMesh.visible = false;
     }
-  });
+  };
+  video.addEventListener('playing', onPlaying);
 
   // Apply transforms
   if (item.position) group.position.set(item.position[0], item.position[1], item.position[2]);
@@ -127,12 +136,15 @@ export async function createVideoItem(
       video.pause();
     },
     dispose: () => {
+      video.removeEventListener('loadedmetadata', onLoadedMetadata);
+      video.removeEventListener('playing', onPlaying);
       video.pause();
       video.removeAttribute('src');
       video.load();
       planeMesh.geometry.dispose();
       videoMat.dispose();
       videoTexture.dispose();
+      if (posterMesh) (posterMesh.material as THREE.Material).dispose();
       if (posterTexture) posterTexture.dispose();
       if (chunkAsset) chunkAsset.dispose();
     }

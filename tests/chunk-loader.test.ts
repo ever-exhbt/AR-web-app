@@ -100,4 +100,76 @@ describe('Chunk Loader Utility', () => {
 
     vi.restoreAllMocks();
   });
+
+  it('skips URL.createObjectURL and returns exact bytes when responseType is arrayBuffer', async () => {
+    const chunk1 = new Uint8Array([11, 22, 33]);
+    const chunk2 = new Uint8Array([44, 55, 66, 77]);
+    const totalBytes = chunk1.length + chunk2.length;
+
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(chunk1);
+        controller.enqueue(chunk2);
+        controller.close();
+      }
+    });
+
+    const mockResponse = new Response(stream, {
+      status: 200,
+      headers: {
+        'content-length': totalBytes.toString(),
+        'content-type': 'model/gltf-binary'
+      }
+    });
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(mockResponse);
+    const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL');
+    const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL');
+
+    const asset = await loadAssetChunks('https://example.com/model.glb', undefined, {
+      responseType: 'arrayBuffer'
+    });
+
+    expect(createObjectUrlSpy).not.toHaveBeenCalled();
+    expect(asset.blob).toBeNull();
+    expect(asset.blobUrl).toBe('');
+
+    const buffer = await asset.arrayBuffer();
+    expect(new Uint8Array(buffer)).toEqual(new Uint8Array([11, 22, 33, 44, 55, 66, 77]));
+
+    asset.dispose();
+    expect(revokeObjectUrlSpy).not.toHaveBeenCalled();
+
+    vi.restoreAllMocks();
+  });
+
+  it('aborts an in-flight download cleanly when AbortSignal triggers', async () => {
+    const controller = new AbortController();
+
+    const stream = new ReadableStream<Uint8Array>({
+      start(ctrl) {
+        ctrl.enqueue(new Uint8Array([1, 2, 3]));
+      }
+    });
+
+    const mockResponse = new Response(stream, {
+      status: 200,
+      headers: { 'content-length': '10' }
+    });
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(mockResponse);
+
+    const promise = loadAssetChunks(
+      'https://example.com/large.glb',
+      () => {
+        controller.abort();
+      },
+      { responseType: 'arrayBuffer', signal: controller.signal }
+    );
+
+    await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetchSpy).toHaveBeenCalledWith('https://example.com/large.glb', { signal: controller.signal });
+
+    vi.restoreAllMocks();
+  });
 });
