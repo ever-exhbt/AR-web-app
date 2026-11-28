@@ -110,6 +110,38 @@
       "body": "Others see a vibrant hue, but do you? | Art by Lee Andrew Salonoy "
     }
   },
+  "flightless-cost": {
+    "title": "A Flightless Cost",
+    "items": [
+      {
+        "type": "video",
+        "src": "/content/assets/flightless-cost.mp4",
+        "width": 1,
+        "position": [0, 0, 0.01],
+        "loop": true
+      }
+    ],
+    "infoCard": {
+      "heading": "A Flightless Cost",
+      "body": "At the cost of flight they traded in sight. When wanting more sometimes we find ourselves with less. | Art by ioki (@snuggly.ioki)"
+    }
+  },
+  "ripped-seams": {
+    "title": "Ripped Seams only Seems Ripped",
+    "items": [
+      {
+        "type": "video",
+        "src": "/content/assets/ripped-seams.mp4",
+        "width": 1,
+        "position": [0, 0, 0.01],
+        "loop": true
+      }
+    ],
+    "infoCard": {
+      "heading": "Ripped Seams only Seems Ripped",
+      "body": "The stitches of our sutured selves seem sullied and stained, but the scars we leave behind are stories not sins. | Art by ioki (@snuggly.ioki)"
+    }
+  },
   "sample-target": {
     "title": "Ever WebAR Core",
     "items": [

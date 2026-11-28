@@ -1,6 +1,6 @@
 {
-  "combinedHash": "de0f2aca",
-  "mindFilename": "targets.de0f2aca.mind",
+  "combinedHash": "09706e5a",
+  "mindFilename": "targets.09706e5a.mind",
   "targets": [
     {
       "index": 0,
@@ -20,6 +20,22 @@
     },
     {
       "index": 2,
+      "id": "flightless-cost",
+      "source": "flightless-cost.jpg",
+      "width": 4072,
+      "height": 3547,
+      "hash": "e7885f106b81"
+    },
+    {
+      "index": 3,
+      "id": "ripped-seams",
+      "source": "ripped-seams.jpg",
+      "width": 3600,
+      "height": 4875,
+      "hash": "ccad670b4c05"
+    },
+    {
+      "index": 4,
       "id": "sample-target",
       "source": "sample-target.png",
       "width": 800,
@@ -27,7 +43,7 @@
       "hash": "32bc95f8d1c6"
     },
     {
-      "index": 3,
+      "index": 5,
       "id": "second-poster",
       "source": "second-poster.png",
       "width": 800,
@@ -35,5 +51,5 @@
       "hash": "a3e51f08aa8e"
     }
   ],
-  "timestamp": 1790001012094
+  "timestamp": 1795875963692
 }
