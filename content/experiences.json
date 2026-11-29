@@ -142,6 +142,54 @@
       "body": "The stitches of our sutured selves seem sullied and stained, but the scars we leave behind are stories not sins. | Art by ioki (@snuggly.ioki)"
     }
   },
+  "within": {
+    "title": "I am Ever Becoming - Within",
+    "items": [
+      {
+        "type": "video",
+        "src": "/content/assets/within.mp4",
+        "width": 1,
+        "position": [0, 0, 0.01],
+        "loop": true
+      }
+    ],
+    "infoCard": {
+      "heading": "I am Ever Becoming - Within",
+      "body": "It explores the continuous journey of self-discovery, artistic growth, and transformation through three phases: Ever Within, Ever Unfold, and Ever Beyond. Inspired by the metamorphosis of a butterfly, it reflects the process of embracing what exists within us, breaking beyond our limitations, and unfolding into possibilities we have yet to imagine. It reminds us that becoming is never a final destination, but an endless journey of growth, change, and discovering who else we can be. | Artists: Ricaforte · Macabiog · Sambajon · Asuncion M. · Olea · Rosete · Catumber · Asuncion A. · Bawag · Dela Cruz N. · Desierto · Borromeo | Motion Graphics: Gatmaitan"
+    }
+  },
+  "unfold": {
+    "title": "I am Ever Becoming - Unfold",
+    "items": [
+      {
+        "type": "video",
+        "src": "/content/assets/unfold.mp4",
+        "width": 1,
+        "position": [0, 0, 0.01],
+        "loop": true
+      }
+    ],
+    "infoCard": {
+      "heading": "I am Ever Becoming - Unfold",
+      "body": "It explores the continuous journey of self-discovery, artistic growth, and transformation through three phases: Ever Within, Ever Unfold, and Ever Beyond. Inspired by the metamorphosis of a butterfly, it reflects the process of embracing what exists within us, breaking beyond our limitations, and unfolding into possibilities we have yet to imagine. It reminds us that becoming is never a final destination, but an endless journey of growth, change, and discovering who else we can be. | Artists: Ricaforte · Macabiog · Sambajon · Asuncion M. · Olea · Rosete · Catumber · Asuncion A. · Bawag · Dela Cruz N. · Desierto · Borromeo | Motion Graphics: Gatmaitan"
+    }
+  },
+  "beyond": {
+    "title": "I am Ever Becoming - Beyond",
+    "items": [
+      {
+        "type": "video",
+        "src": "/content/assets/beyond.mp4",
+        "width": 1,
+        "position": [0, 0, 0.01],
+        "loop": true
+      }
+    ],
+    "infoCard": {
+      "heading": "I am Ever Becoming - Beyond",
+      "body": "It explores the continuous journey of self-discovery, artistic growth, and transformation through three phases: Ever Within, Ever Unfold, and Ever Beyond. Inspired by the metamorphosis of a butterfly, it reflects the process of embracing what exists within us, breaking beyond our limitations, and unfolding into possibilities we have yet to imagine. It reminds us that becoming is never a final destination, but an endless journey of growth, change, and discovering who else we can be. | Artists: Ricaforte · Macabiog · Sambajon · Asuncion M. · Olea · Rosete · Catumber · Asuncion A. · Bawag · Dela Cruz N. · Desierto · Borromeo | Motion Graphics: Gatmaitan"
+    }
+  },
   "sample-target": {
     "title": "Ever WebAR Core",
     "items": [

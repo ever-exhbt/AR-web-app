@@ -1,6 +1,6 @@
 {
-  "combinedHash": "09706e5a",
-  "mindFilename": "targets.09706e5a.mind",
+  "combinedHash": "1cddd302",
+  "mindFilename": "targets.1cddd302.mind",
   "targets": [
     {
       "index": 0,
@@ -12,6 +12,14 @@
     },
     {
       "index": 1,
+      "id": "beyond",
+      "source": "beyond.jpg",
+      "width": 600,
+      "height": 1476,
+      "hash": "9fe2c66e550f"
+    },
+    {
+      "index": 2,
       "id": "blue-cupcake",
       "source": "blue-cupcake.png",
       "width": 824,
@@ -19,7 +27,7 @@
       "hash": "407eb44ddbe6"
     },
     {
-      "index": 2,
+      "index": 3,
       "id": "flightless-cost",
       "source": "flightless-cost.jpg",
       "width": 4072,
@@ -27,7 +35,7 @@
       "hash": "e7885f106b81"
     },
     {
-      "index": 3,
+      "index": 4,
       "id": "ripped-seams",
       "source": "ripped-seams.jpg",
       "width": 3600,
@@ -35,7 +43,7 @@
       "hash": "ccad670b4c05"
     },
     {
-      "index": 4,
+      "index": 5,
       "id": "sample-target",
       "source": "sample-target.png",
       "width": 800,
@@ -43,13 +51,29 @@
       "hash": "32bc95f8d1c6"
     },
     {
-      "index": 5,
+      "index": 6,
       "id": "second-poster",
       "source": "second-poster.png",
       "width": 800,
       "height": 1000,
       "hash": "a3e51f08aa8e"
+    },
+    {
+      "index": 7,
+      "id": "unfold",
+      "source": "unfold.jpg",
+      "width": 600,
+      "height": 1476,
+      "hash": "5094061cc0e8"
+    },
+    {
+      "index": 8,
+      "id": "within",
+      "source": "within.jpg",
+      "width": 600,
+      "height": 1476,
+      "hash": "a09528389b92"
     }
   ],
-  "timestamp": 1795875963692
+  "timestamp": 1795964459714
 }
